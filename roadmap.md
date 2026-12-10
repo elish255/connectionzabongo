@@ -1,0 +1,1 @@
+- [ ] Malipo ya moja kwa moja ya Dalipay (yanasubiri maelezo ya API/funguo)

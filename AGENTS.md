@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Phone login maps the phone to a synthetic email via phoneToEmail in src/lib/auth.ts; why: Supabase auth needs email, auto-confirm is on.
+- Video files and thumbnails live in private buckets served by signed URLs; why: workspace blocks public buckets, and videos unlock only after an approved purchase (storage RLS).
