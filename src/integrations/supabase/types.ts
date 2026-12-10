@@ -39,8 +39,11 @@ export type Database = {
       purchases: {
         Row: {
           created_at: string
+          expires_at: string | null
           id: string
+          payer_phone: string
           payment_ref: string
+          plan: string
           status: string
           user_id: string
           video_id: string
@@ -48,16 +51,22 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          expires_at?: string | null
           id?: string
-          payment_ref: string
+          payer_phone?: string
+          payment_ref?: string
+          plan?: string
           status?: string
           user_id: string
           video_id: string
         }
         Update: {
           created_at?: string
+          expires_at?: string | null
           id?: string
+          payer_phone?: string
           payment_ref?: string
+          plan?: string
           status?: string
           user_id?: string
           video_id?: string
@@ -78,6 +87,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      settings: {
+        Row: {
+          id: number
+          month_price: number
+          week_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          month_price?: number
+          week_price?: number
+        }
+        Update: {
+          id?: number
+          month_price?: number
+          week_price?: number
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
@@ -134,6 +162,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
