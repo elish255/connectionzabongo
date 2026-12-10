@@ -29,7 +29,7 @@ function Index() {
         <h1 className="mt-2 font-display text-4xl font-bold leading-tight text-foreground sm:text-5xl">
           Video za mafunzo <br className="hidden sm:block" />zinazobadilisha maisha.
         </h1>
-        <p className="mt-3 max-w-xl text-muted-foreground">Chagua video, lipia kwa Dalipay, na uanze kujifunza papo hapo.</p>
+        <p className="mt-3 max-w-xl text-muted-foreground">Chagua video, lipia kwa Push, na uanze kujifunza papo hapo.</p>
       </section>
       <h2 className="mb-4 font-display text-xl font-semibold text-foreground">Video Zote</h2>
       {isLoading ? (
@@ -46,11 +46,11 @@ function Index() {
                 ) : (
                   <PlayCircle className="absolute inset-0 m-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
                 )}
-                <span className="absolute left-2 top-2 rounded bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">PREMIUM</span>
+                <span className="absolute left-2 top-2 rounded bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">{v.isFree ? "BURE" : "PREMIUM"}</span>
               </div>
               <div className="p-3">
                 <h3 className="line-clamp-2 text-sm font-semibold text-card-foreground">{v.title}</h3>
-                <p className="mt-1 text-xs font-bold text-primary">{formatTsh(v.price)} <span className="font-normal text-muted-foreground">— Bofya kulipia</span></p>
+                <p className="mt-1 text-xs font-bold text-primary">{v.isFree ? "Bure" : formatTsh(v.price)} <span className="font-normal text-muted-foreground">{v.isFree ? "— Bofya kutazama" : "— Bofya kulipia"}</span></p>
               </div>
             </Link>
           ))}

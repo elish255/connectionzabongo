@@ -122,9 +122,9 @@ function VideoRow({ video, busy, onSet }: { video: AdminUserVideo; busy: boolean
           <span>{formatTsh(video.price)}</span>
           <Badge variant={isPaid ? "default" : "outline"}>{isPaid ? "PAID" : "UNPAID"}</Badge>
           {video.source && (
-            <Badge variant="secondary">{video.source === "dalipay" ? "Chanzo: Dalipay" : "Chanzo: Admin"}</Badge>
+            <Badge variant="secondary">{video.source === "dalipay" ? "Chanzo: Push" : "Chanzo: Admin"}</Badge>
           )}
-          {video.lastPaymentStatus && <span>Dalipay: {video.lastPaymentStatus}</span>}
+          {video.lastPaymentStatus && <span>Push: {video.lastPaymentStatus}</span>}
         </div>
       </div>
       <div className="flex shrink-0 gap-2">

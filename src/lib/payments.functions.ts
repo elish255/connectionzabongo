@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+export type PaymentStatus = "pending" | "processing" | "success" | "failed" | "error" | "amount_mismatch";
+export type PaymentChoice = "video" | "wiki" | "mwezi";
 export type AccessStatus = "paid" | "unpaid";
 export type AccessSource = "dalipay" | "admin";
-export type PaymentStatus = "pending" | "processing" | "success" | "failed" | "error" | "amount_mismatch";
+export type AccessReason = "free" | "admin" | "video" | "subscription";
 
 export type PaymentSummary = {
   id: string;
@@ -15,6 +17,7 @@ export type PaymentSummary = {
 };
 
 const PROVIDERS = ["Tigo", "Airtel", "Halopesa", "Azampesa", "Mpesa"] as const;
+const PAYMENT_CHOICES = ["video", "wiki", "mwezi"] as const;
 const FINAL_STATUSES: PaymentStatus[] = ["success", "failed", "error", "amount_mismatch"];
 
 function toLocalMsisdn(raw: string): string | null {
@@ -39,30 +42,37 @@ export const getVideoAccess = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { sql, getSessionUser } = await server();
     const user = await getSessionUser();
-    if (!user) return { status: null, source: null, payment: null, isAdmin: false };
-    const [access, payments] = await Promise.all([
+    if (!user) return { reason: null, payment: null, revokedByAdmin: false };
+    const { videoAccessReason } = await import("./entitlements.server");
+    const [reason, access, payments] = await Promise.all([
+      videoAccessReason(sql, user.id, user.isAdmin, data.videoId),
       sql`select status, source from connectionzabongo_video_access
           where user_id = ${user.id} and video_id = ${data.videoId}`,
       sql`select id, status, expected_amount, paid_amount, failure_reason, created_at
           from connectionzabongo_dalipay_payments
-          where user_id = ${user.id} and video_id = ${data.videoId}
+          where user_id = ${user.id} and video_id = ${data.videoId} and package_code = 'video'
           order by created_at desc limit 1`,
     ]);
     return {
-      status: (access[0]?.status ?? null) as AccessStatus | null,
-      source: (access[0]?.source ?? null) as AccessSource | null,
+      reason,
       payment: (payments[0] ?? null) as PaymentSummary | null,
-      isAdmin: user.isAdmin,
+      revokedByAdmin: access[0]?.status === "unpaid" && access[0]?.source === "admin",
     };
   });
 
 export const startDalipayPayment = createServerFn({ method: "POST" })
   .inputValidator(
-    z.object({
-      videoId: z.string().uuid(),
-      phone: z.string().min(9).max(20),
-      provider: z.enum(PROVIDERS),
-    }),
+    z
+      .object({
+        packageCode: z.enum(PAYMENT_CHOICES),
+        videoId: z.string().uuid().nullable(),
+        phone: z.string().min(9).max(20),
+        provider: z.enum(PROVIDERS),
+      })
+      .refine((d) => d.packageCode !== "video" || d.videoId !== null, {
+        message: "Chagua video",
+        path: ["videoId"],
+      }),
   )
   .handler(async ({ data }) => {
     const { sql, requireUser } = await server();
@@ -70,20 +80,29 @@ export const startDalipayPayment = createServerFn({ method: "POST" })
     const accountNumber = toLocalMsisdn(data.phone);
     if (!accountNumber) throw new Error("Namba ya simu si sahihi. Tumia mfano 0712345678.");
 
-    const [video] = await sql`select id, price from connectionzabongo_videos where id = ${data.videoId}`;
-    if (!video) throw new Error("Video haipatikani.");
-    const price = Number(video.price);
+    let price: number;
+    if (data.packageCode === "video") {
+      const [video] = await sql`select price, is_free from connectionzabongo_videos where id = ${data.videoId}`;
+      if (!video) throw new Error("Video haipatikani.");
+      if (video.is_free) throw new Error("Video hii ni ya bure. Hakuna malipo yanayohitajika.");
+      const [access] = await sql`select status from connectionzabongo_video_access
+                                 where user_id = ${user.id} and video_id = ${data.videoId}`;
+      if (access?.status === "paid") throw new Error("Tayari una ruhusa ya video hii.");
+      price = Number(video.price);
+    } else {
+      const [pkg] = await sql`select price from connectionzabongo_packages where code = ${data.packageCode}`;
+      if (!pkg) throw new Error("Kifurushi hiki hakipatikani.");
+      price = Number(pkg.price);
+    }
     if (!Number.isInteger(price) || price < 1 || price > 5_000_000) {
-      throw new Error("Video hii haiwezi kulipiwa kwa Dalipay. Wasiliana na admin.");
+      throw new Error("Bei ya malipo haipo sahihi. Wasiliana na admin.");
     }
 
-    const [access] = await sql`select status from connectionzabongo_video_access
-                               where user_id = ${user.id} and video_id = ${data.videoId}`;
-    if (access?.status === "paid") throw new Error("Tayari una ruhusa ya video hii.");
-
+    const videoId = data.packageCode === "video" ? data.videoId : null;
     const [inFlight] = await sql`
       select id from connectionzabongo_dalipay_payments
-      where user_id = ${user.id} and video_id = ${data.videoId}
+      where user_id = ${user.id} and package_code = ${data.packageCode}
+        and video_id is not distinct from ${videoId}
         and status in ('pending','processing') and created_at > now() - interval '5 minutes'
       limit 1`;
     if (inFlight) return { paymentId: inFlight.id as string };
@@ -91,8 +110,8 @@ export const startDalipayPayment = createServerFn({ method: "POST" })
     const externalId = newExternalId();
     const [payment] = await sql`
       insert into connectionzabongo_dalipay_payments
-        (user_id, video_id, external_id, account_number, provider, expected_amount)
-      values (${user.id}, ${data.videoId}, ${externalId}, ${accountNumber}, ${data.provider}, ${price})
+        (user_id, video_id, package_code, external_id, account_number, provider, expected_amount)
+      values (${user.id}, ${videoId}, ${data.packageCode}, ${externalId}, ${accountNumber}, ${data.provider}, ${price})
       returning id`;
     if (!payment) throw new Error("Imeshindikana kuanzisha malipo. Jaribu tena.");
 
@@ -110,12 +129,12 @@ export const startDalipayPayment = createServerFn({ method: "POST" })
                     status = 'processing', updated_at = now()
                 where id = ${payment.id}`;
     } catch (err) {
-      const reason = err instanceof DalipayError ? err.message : "Dalipay request failed";
-      console.error("[dalipay] create collection failed:", reason);
+      const reason = err instanceof DalipayError ? err.message : "Push request failed";
+      console.error("[push] create collection failed:", reason);
       await sql`update connectionzabongo_dalipay_payments
                 set status = 'error', failure_reason = ${reason}, updated_at = now()
                 where id = ${payment.id}`;
-      throw new Error("Dalipay haikupokea ombi la malipo. Hakikisha namba na mtandao, kisha jaribu tena.");
+      throw new Error("Push haikupokea ombi la malipo. Hakikisha namba na mtandao, kisha jaribu tena.");
     }
     return { paymentId: payment.id as string };
   });
@@ -126,7 +145,7 @@ export const checkDalipayPayment = createServerFn({ method: "POST" })
     const { sql, requireUser } = await server();
     const user = await requireUser();
     const [payment] = await sql`
-      select id, user_id, video_id, external_id, dalipay_uuid, expected_amount, status
+      select id, user_id, video_id, package_code, external_id, dalipay_uuid, expected_amount, status
       from connectionzabongo_dalipay_payments
       where id = ${data.paymentId} and user_id = ${user.id}`;
     if (!payment) throw new Error("Malipo hayapatikani.");
@@ -139,7 +158,7 @@ export const checkDalipayPayment = createServerFn({ method: "POST" })
     try {
       remote = await getCollectionStatus(payment.dalipay_uuid);
     } catch (err) {
-      console.error("[dalipay] status check failed:", err instanceof Error ? err.message : err);
+      console.error("[push] status check failed:", err instanceof Error ? err.message : err);
       return { status: payment.status as PaymentStatus };
     }
 
@@ -155,26 +174,45 @@ export const checkDalipayPayment = createServerFn({ method: "POST" })
         await sql`update connectionzabongo_dalipay_payments
                   set status = 'amount_mismatch',
                       paid_amount = ${Number.isFinite(paidAmount) ? Math.round(paidAmount) : null},
-                      failure_reason = 'Kiasi au taarifa za malipo hazilingani na bei ya video',
+                      failure_reason = 'Kiasi au taarifa za malipo hazilingani na bei',
                       updated_at = now()
                   where id = ${payment.id} and status <> 'success'`;
         return { status: "amount_mismatch" as PaymentStatus };
       }
 
-      // The guarded update and the access grant run in one statement, so concurrent
-      // polls grant access exactly once.
-      await sql`
-        with transitioned as (
-          update connectionzabongo_dalipay_payments
-          set status = 'success', paid_amount = ${paidAmount}, updated_at = now()
-          where id = ${payment.id} and status <> 'success'
-          returning id, user_id, video_id
-        )
-        insert into connectionzabongo_video_access (user_id, video_id, status, source, payment_id, updated_by, updated_at)
-        select user_id, video_id, 'paid', 'dalipay', id, null, now() from transitioned
-        on conflict (user_id, video_id) do update
-          set status = 'paid', source = 'dalipay', payment_id = excluded.payment_id,
-              updated_by = null, updated_at = now()`;
+      // Each guarded update and its grant run in one statement, so concurrent polls grant access once.
+      if (payment.package_code === "video") {
+        await sql`
+          with transitioned as (
+            update connectionzabongo_dalipay_payments
+            set status = 'success', paid_amount = ${paidAmount}, updated_at = now()
+            where id = ${payment.id} and status <> 'success'
+            returning id, user_id, video_id
+          )
+          insert into connectionzabongo_video_access (user_id, video_id, status, source, payment_id, updated_by, updated_at)
+          select user_id, video_id, 'paid', 'dalipay', id, null, now() from transitioned
+          on conflict (user_id, video_id) do update
+            set status = 'paid', source = 'dalipay', payment_id = excluded.payment_id,
+                updated_by = null, updated_at = now()`;
+      } else {
+        await sql`
+          with transitioned as (
+            update connectionzabongo_dalipay_payments
+            set status = 'success', paid_amount = ${paidAmount}, updated_at = now()
+            where id = ${payment.id} and status <> 'success'
+            returning id, user_id, package_code
+          )
+          insert into connectionzabongo_subscriptions (user_id, package_code, payment_id, starts_at, expires_at)
+          select t.user_id, t.package_code, t.id, s.starts_at,
+                 s.starts_at + make_interval(days => p.duration_days)
+          from transitioned t
+          join connectionzabongo_packages p on p.code = t.package_code
+          cross join lateral (
+            select coalesce(max(x.expires_at), now()) as starts_at
+            from connectionzabongo_subscriptions x
+            where x.user_id = t.user_id and x.expires_at > now()
+          ) s`;
+      }
       return { status: "success" as PaymentStatus };
     }
 

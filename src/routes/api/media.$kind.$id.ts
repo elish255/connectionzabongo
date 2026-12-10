@@ -21,12 +21,9 @@ export const Route = createFileRoute("/api/media/$kind/$id")({
           const { getSessionUser } = await import("@/lib/session.server");
           const user = await getSessionUser();
           if (!user) return new Response("Unauthorized", { status: 401 });
-          if (!user.isAdmin) {
-            const [access] = await db()`
-              select 1 from connectionzabongo_video_access
-              where user_id = ${user.id} and video_id = ${id} and status = 'paid'`;
-            if (!access) return new Response("Forbidden", { status: 403 });
-          }
+          const { videoAccessReason } = await import("@/lib/entitlements.server");
+          const reason = await videoAccessReason(db(), user.id, user.isAdmin, id);
+          if (!reason) return new Response("Forbidden", { status: 403 });
         }
 
         const range = kind === "video" ? request.headers.get("range") : null;
