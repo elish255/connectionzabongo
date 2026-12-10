@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 const PROVIDERS = [
@@ -130,16 +130,13 @@ export function PaymentSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="max-h-[92vh] overflow-y-auto rounded-t-3xl border-border p-0 sm:mx-auto sm:max-w-md"
-      >
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border-border p-0">
         <div className="flex flex-col gap-5 p-6">
-          <SheetHeader className="p-0 text-left">
-            <SheetTitle className="font-display text-xl">Lipia kutazama video hii</SheetTitle>
-            <SheetDescription>Lipa kwa Push kwa namba yako ya simu, kisha thibitisha kwenye simu.</SheetDescription>
-          </SheetHeader>
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-display text-xl">Lipia kutazama video hii</DialogTitle>
+            <DialogDescription>Lipa kwa Push kwa namba yako ya simu, kisha thibitisha kwenye simu.</DialogDescription>
+          </DialogHeader>
 
           <div className="flex flex-col items-center gap-1 rounded-2xl border border-primary/20 bg-accent p-5 text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">Kiasi cha kulipia</p>
@@ -229,7 +226,7 @@ export function PaymentSheet({
             </form>
           )}
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }

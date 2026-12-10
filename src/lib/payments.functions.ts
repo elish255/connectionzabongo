@@ -145,12 +145,26 @@ export const checkDalipayPayment = createServerFn({ method: "POST" })
     const { sql, requireUser } = await server();
     const user = await requireUser();
     const [payment] = await sql`
-      select id, user_id, video_id, package_code, external_id, dalipay_uuid, expected_amount, status
+      select id, user_id, video_id, package_code, external_id, dalipay_uuid, expected_amount, status,
+             created_at < now() - interval '5 minutes' as expired
       from connectionzabongo_dalipay_payments
       where id = ${data.paymentId} and user_id = ${user.id}`;
     if (!payment) throw new Error("Malipo hayapatikani.");
-    if (FINAL_STATUSES.includes(payment.status) || !payment.dalipay_uuid) {
+
+    // Stops polling for payments that never reached a final state, so the client is never stuck waiting.
+    const expireStalePayment = async (): Promise<{ status: PaymentStatus } | null> => {
+      if (!payment.expired) return null;
+      await sql`update connectionzabongo_dalipay_payments
+                set status = 'failed', failure_reason = 'Muda wa uthibitisho umeisha. Jaribu tena.', updated_at = now()
+                where id = ${payment.id} and status in ('pending','processing')`;
+      return { status: "failed" };
+    };
+
+    if (FINAL_STATUSES.includes(payment.status)) {
       return { status: payment.status as PaymentStatus };
+    }
+    if (!payment.dalipay_uuid) {
+      return (await expireStalePayment()) ?? { status: payment.status as PaymentStatus };
     }
 
     const { getCollectionStatus } = await import("./dalipay.server");
@@ -159,7 +173,7 @@ export const checkDalipayPayment = createServerFn({ method: "POST" })
       remote = await getCollectionStatus(payment.dalipay_uuid);
     } catch (err) {
       console.error("[push] status check failed:", err instanceof Error ? err.message : err);
-      return { status: payment.status as PaymentStatus };
+      return (await expireStalePayment()) ?? { status: payment.status as PaymentStatus };
     }
 
     if (remote.status === "success") {
@@ -222,6 +236,9 @@ export const checkDalipayPayment = createServerFn({ method: "POST" })
                 where id = ${payment.id} and status <> 'success'`;
       return { status: "failed" as PaymentStatus };
     }
+
+    const stale = await expireStalePayment();
+    if (stale) return stale;
 
     await sql`update connectionzabongo_dalipay_payments set status = 'processing', updated_at = now()
               where id = ${payment.id} and status in ('pending','processing')`;
