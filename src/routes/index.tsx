@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { formatTsh } from "@/lib/auth";
+import { listVideos } from "@/lib/videos.functions";
 import { PlayCircle } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -18,23 +18,10 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-export async function fetchVideos() {
-  const { data, error } = await supabase
-    .from("videos")
-    .select("id,title,description,price,thumbnail_url")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  const paths = data.map((v) => v.thumbnail_url).filter((p): p is string => !!p);
-  const urls: Record<string, string> = {};
-  if (paths.length) {
-    const { data: signed } = await supabase.storage.from("thumbnails").createSignedUrls(paths, 3600);
-    signed?.forEach((s) => { if (s.path && s.signedUrl) urls[s.path] = s.signedUrl; });
-  }
-  return data.map((v) => ({ ...v, thumb: v.thumbnail_url ? urls[v.thumbnail_url] ?? null : null }));
-}
+export const videosQuery = { queryKey: ["videos"], queryFn: () => listVideos() } as const;
 
 function Index() {
-  const { data, isLoading } = useQuery({ queryKey: ["videos"], queryFn: fetchVideos });
+  const { data, isLoading } = useQuery(videosQuery);
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16">
       <section className="py-10 sm:py-14">
@@ -54,7 +41,11 @@ function Index() {
           {data.map((v) => (
             <Link key={v.id} to="/video/$id" params={{ id: v.id }} className="group overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary">
               <div className="relative aspect-video bg-muted">
-                {v.thumb ? <img src={v.thumb} alt={v.title} loading="lazy" className="h-full w-full object-cover" /> : <PlayCircle className="absolute inset-0 m-auto h-10 w-10 text-muted-foreground" />}
+                {v.hasThumbnail ? (
+                  <img src={`/api/media/thumb/${v.id}`} alt={v.title} loading="lazy" className="h-full w-full object-cover" />
+                ) : (
+                  <PlayCircle className="absolute inset-0 m-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
+                )}
                 <span className="absolute left-2 top-2 rounded bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">PREMIUM</span>
               </div>
               <div className="p-3">

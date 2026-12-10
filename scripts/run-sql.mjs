@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 
-const url = process.env.SUPABASE_DB_URL;
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 const file = process.argv[2];
-if (!url) throw new Error("SUPABASE_DB_URL is not set");
+if (!url) throw new Error("DATABASE_URL is not set");
 if (!file) throw new Error("Usage: node scripts/run-sql.mjs <file.sql>");
 
 const sql = postgres(url, { ssl: "require", max: 1 });

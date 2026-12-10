@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EllyRouteImport } from './routes/elly'
+import { Route as ApiBlobUploadRouteImport } from './routes/api/blob-upload'
 import { Route as VideoIdRouteImport } from './routes/video.$id'
+import { Route as ApiMediaKindIdRouteImport } from './routes/api/media.$kind.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,9 +37,19 @@ const EllyRoute = EllyRouteImport.update({
   path: '/elly',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBlobUploadRoute = ApiBlobUploadRouteImport.update({
+  id: '/api/blob-upload',
+  path: '/api/blob-upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VideoIdRoute = VideoIdRouteImport.update({
   id: '/video/$id',
   path: '/video/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMediaKindIdRoute = ApiMediaKindIdRouteImport.update({
+  id: '/api/media/$kind/$id',
+  path: '/api/media/$kind/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -46,14 +58,18 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/elly': typeof EllyRoute
+  '/api/blob-upload': typeof ApiBlobUploadRoute
   '/video/$id': typeof VideoIdRoute
+  '/api/media/$kind/$id': typeof ApiMediaKindIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/elly': typeof EllyRoute
+  '/api/blob-upload': typeof ApiBlobUploadRoute
   '/video/$id': typeof VideoIdRoute
+  '/api/media/$kind/$id': typeof ApiMediaKindIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,14 +77,38 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/elly': typeof EllyRoute
+  '/api/blob-upload': typeof ApiBlobUploadRoute
   '/video/$id': typeof VideoIdRoute
+  '/api/media/$kind/$id': typeof ApiMediaKindIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/auth' | '/elly' | '/video/$id'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/elly'
+    | '/api/blob-upload'
+    | '/video/$id'
+    | '/api/media/$kind/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/auth' | '/elly' | '/video/$id'
-  id: '__root__' | '/' | '/admin' | '/auth' | '/elly' | '/video/$id'
+  to:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/elly'
+    | '/api/blob-upload'
+    | '/video/$id'
+    | '/api/media/$kind/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/elly'
+    | '/api/blob-upload'
+    | '/video/$id'
+    | '/api/media/$kind/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,7 +116,9 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   EllyRoute: typeof EllyRoute
+  ApiBlobUploadRoute: typeof ApiBlobUploadRoute
   VideoIdRoute: typeof VideoIdRoute
+  ApiMediaKindIdRoute: typeof ApiMediaKindIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -109,11 +151,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EllyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/blob-upload': {
+      id: '/api/blob-upload'
+      path: '/api/blob-upload'
+      fullPath: '/api/blob-upload'
+      preLoaderRoute: typeof ApiBlobUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/video/$id': {
       id: '/video/$id'
       path: '/video/$id'
       fullPath: '/video/$id'
       preLoaderRoute: typeof VideoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/media/$kind/$id': {
+      id: '/api/media/$kind/$id'
+      path: '/api/media/$kind/$id'
+      fullPath: '/api/media/$kind/$id'
+      preLoaderRoute: typeof ApiMediaKindIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -124,7 +180,9 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   EllyRoute: EllyRoute,
+  ApiBlobUploadRoute: ApiBlobUploadRoute,
   VideoIdRoute: VideoIdRoute,
+  ApiMediaKindIdRoute: ApiMediaKindIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
