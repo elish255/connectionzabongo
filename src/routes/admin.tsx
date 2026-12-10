@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -32,7 +32,13 @@ function AdminPage() {
   return (
     <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-2">
       <UploadForm />
-      <Purchases />
+      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+        <h2 className="font-display text-xl font-semibold text-card-foreground">Malipo na ruhusa</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Malipo sasa yanathibitishwa moja kwa moja na Dalipay. Kumpa au kumwondolea mtumiaji ruhusa ya video, tumia ukurasa wa ruhusa.
+        </p>
+        <Button asChild className="self-start"><Link to="/elly">Fungua ruhusa za video</Link></Button>
+      </section>
       <VideoList />
     </main>
   );

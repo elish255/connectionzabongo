@@ -22,9 +22,14 @@ export function SiteHeader() {
         </Link>
         <nav className="flex items-center gap-2">
           {isAdmin && (
-            <Button asChild variant="outline" size="sm">
-              <Link to="/admin">Admin</Link>
-            </Button>
+            <>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/admin">Admin</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/elly">Ruhusa</Link>
+              </Button>
+            </>
           )}
           {user ? (
             <Button size="sm" variant="ghost" onClick={signOut}>Toka</Button>
