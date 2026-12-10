@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "MafunzoHub — Video za Mafunzo" },
+      { title: "CONNECTION TZ — Video za Mafunzo" },
       { name: "description", content: "Nunua na tazama video za mafunzo mtandaoni." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "MafunzoHub — Video za Mafunzo" },
+      { property: "og:title", content: "CONNECTION TZ — Video za Mafunzo" },
       { property: "og:description", content: "Nunua na tazama video za mafunzo mtandaoni." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

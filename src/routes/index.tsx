@@ -7,9 +7,9 @@ import { PlayCircle } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "MafunzoHub — Video za Mafunzo" },
+      { title: "CONNECTION TZ — Video za Mafunzo" },
       { name: "description", content: "Jifunze ujuzi mpya kwa video za mafunzo za bei nafuu." },
-      { property: "og:title", content: "MafunzoHub — Video za Mafunzo" },
+      { property: "og:title", content: "CONNECTION TZ — Video za Mafunzo" },
       { property: "og:description", content: "Jifunze ujuzi mpya kwa video za mafunzo za bei nafuu." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

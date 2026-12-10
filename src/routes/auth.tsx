@@ -11,9 +11,9 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Ingia / Jisajili — MafunzoHub" },
+      { title: "Ingia / Jisajili — CONNECTION TZ" },
       { name: "description", content: "Ingia au jisajili kwa namba ya simu." },
-      { property: "og:title", content: "Ingia / Jisajili — MafunzoHub" },
+      { property: "og:title", content: "Ingia / Jisajili — CONNECTION TZ" },
       { property: "og:description", content: "Ingia au jisajili kwa namba ya simu." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

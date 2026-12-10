@@ -12,9 +12,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/video/$id")({
   head: () => ({
     meta: [
-      { title: "Video ya mafunzo — MafunzoHub" },
+      { title: "Video ya mafunzo — CONNECTION TZ" },
       { name: "description", content: "Tazama na ulipie video ya mafunzo." },
-      { property: "og:title", content: "Video ya mafunzo — MafunzoHub" },
+      { property: "og:title", content: "Video ya mafunzo — CONNECTION TZ" },
       { property: "og:description", content: "Tazama na ulipie video ya mafunzo." },
       { property: "og:type", content: "video.other" },
       { name: "twitter:card", content: "summary_large_image" },

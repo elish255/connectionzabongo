@@ -18,7 +18,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <Link to="/" className="font-display text-xl font-bold tracking-tight text-foreground">
-          Mafunzo<span className="text-primary">Hub</span>
+          CONNECTION <span className="text-primary">TZ</span>
         </Link>
         <nav className="flex items-center gap-2">
           {isAdmin && (

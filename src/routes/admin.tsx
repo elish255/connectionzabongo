@@ -16,10 +16,10 @@ import { Textarea } from "@/components/ui/textarea";
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Admin — MafunzoHub" },
+      { title: "Admin — CONNECTION TZ" },
       { name: "description", content: "Simamia video na malipo." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Admin — MafunzoHub" },
+      { property: "og:title", content: "Admin — CONNECTION TZ" },
       { property: "og:description", content: "Simamia video na malipo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

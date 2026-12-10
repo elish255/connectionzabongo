@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/elly")({
   head: () => ({
     meta: [
-      { title: "Ruhusa za Video — MafunzoHub" },
+      { title: "Ruhusa za Video — CONNECTION TZ" },
       { name: "description", content: "Simamia ruhusa za video kwa kila mtumiaji." },
       { name: "robots", content: "noindex" },
     ],
