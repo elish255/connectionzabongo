@@ -4,6 +4,9 @@ import { formatTsh } from "@/lib/auth";
 import { listVideos } from "@/lib/videos.functions";
 import { PlayCircle } from "lucide-react";
 
+const PREVIEW_IMAGE_URL =
+  "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/FB_IMG_1796957760209-HvhvaqM1nI5imDRB3CDR2iIuE5YKTD.jpg";
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -12,7 +15,9 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "CONNECTION TZ — Video za Mafunzo" },
       { property: "og:description", content: "Jifunze ujuzi mpya kwa video za mafunzo za bei nafuu." },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: PREVIEW_IMAGE_URL },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: PREVIEW_IMAGE_URL },
     ],
   }),
   component: Index,
