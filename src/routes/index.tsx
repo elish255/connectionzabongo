@@ -7,10 +7,10 @@ import { PlayCircle } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "CONNECTION TZ — Video za Mafunzo" },
+      { title: "CONNECTION TZ — Video za Connection" },
       { name: "description", content: "Jifunze ujuzi mpya kwa video za mafunzo za bei nafuu." },
-      { property: "og:title", content: "CONNECTION TZ — Video za Mafunzo" },
-      { property: "og:description", content: "Jifunze ujuzi mpya kwa video za mafunzo za bei nafuu." },
+      { property: "og:title", content: "CONNECTION TZ — Video za Connection" },
+      { property: "og:description", content: "Jipatie Connection zote Kali hapa." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -25,17 +25,17 @@ function Index() {
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16">
       <section className="py-10 sm:py-14">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Jifunze leo</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">PATA</p>
         <h1 className="mt-2 font-display text-4xl font-bold leading-tight text-foreground sm:text-5xl">
-          Video za mafunzo <br className="hidden sm:block" />zinazobadilisha maisha.
+          VIDEO ZA CONNECTION<br className="hidden sm:block" />ZOTE KALI HAPA.
         </h1>
-        <p className="mt-3 max-w-xl text-muted-foreground">Chagua video, lipia kwa Push, na uanze kujifunza papo hapo.</p>
+        <p className="mt-3 max-w-xl text-muted-foreground">Chagua video, lipia kwa Push, na uanze kutazama papo hapo.</p>
       </section>
       <h2 className="mb-4 font-display text-xl font-semibold text-foreground">Video Zote</h2>
       {isLoading ? (
         <p className="text-muted-foreground">Inapakia…</p>
       ) : !data?.length ? (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Bado hakuna video. Admin ataweka hivi karibuni.</p>
+        <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Bado hakuna video. zitawekwa hivi karibuni.</p>
       ) : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {data.map((v) => (
