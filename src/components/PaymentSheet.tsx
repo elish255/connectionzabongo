@@ -3,13 +3,31 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Calendar, CalendarDays, Loader2, PlayCircle, type LucideIcon } from "lucide-react";
 import { formatTsh } from "@/lib/auth";
-import { checkDalipayPayment, startDalipayPayment, type PaymentChoice, type PaymentSummary } from "@/lib/payments.functions";
+import {
+  checkDalipayPayment,
+  getPaymentProvider,
+  startDalipayPayment,
+  type PaymentChoice,
+  type PaymentSummary,
+} from "@/lib/payments.functions";
 import type { PackageSummary } from "@/lib/packages.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 const PROVIDERS = [
@@ -23,10 +41,16 @@ type Provider = (typeof PROVIDERS)[number]["value"];
 
 const STATUS_TEXT: Record<string, { text: string; tone: "info" | "error" }> = {
   pending: { text: "Tunaandaa ombi la malipo…", tone: "info" },
-  processing: { text: "Thibitisha malipo kwenye simu yako (USSD). Tunasubiri jibu la Push…", tone: "info" },
+  processing: {
+    text: "Thibitisha ombi kwenye simu yako. Tunasubiri uthibitisho wa malipo…",
+    tone: "info",
+  },
   failed: { text: "Malipo yameshindwa au yameghairiwa. Jaribu tena.", tone: "error" },
   error: { text: "Ombi la malipo halikufika Push. Jaribu tena.", tone: "error" },
-  amount_mismatch: { text: "Kiasi kilicholipwa hakilingani na bei. Wasiliana na admin.", tone: "error" },
+  amount_mismatch: {
+    text: "Kiasi kilicholipwa hakilingani na bei. Wasiliana na admin.",
+    tone: "error",
+  },
 };
 
 type Option = {
@@ -40,17 +64,22 @@ type Option = {
 
 function buildOptions(videoPrice: number, packages: PackageSummary[]): Option[] {
   return [
-    { code: "video", name: "Video", detail: "Video hii tu", price: videoPrice, icon: PlayCircle, disabled: videoPrice < 1 },
-    ...packages.map(
-      (p): Option => ({
-        code: p.code,
-        name: p.name,
-        detail: `Siku ${p.durationDays}`,
-        price: p.price,
-        icon: p.code === "wiki" ? CalendarDays : Calendar,
-        disabled: false,
-      }),
-    ),
+    {
+      code: "video",
+      name: "Video",
+      detail: "Video hii tu",
+      price: videoPrice,
+      icon: PlayCircle,
+      disabled: videoPrice < 1,
+    },
+    ...packages.map((p): Option => ({
+      code: p.code,
+      name: p.name,
+      detail: `Siku ${p.durationDays}`,
+      price: p.price,
+      icon: p.code === "wiki" ? CalendarDays : Calendar,
+      disabled: false,
+    })),
   ];
 }
 
@@ -76,10 +105,16 @@ export function PaymentSheet({
   revokedByAdmin,
 }: Props) {
   const qc = useQueryClient();
+  const { data: activeGateway } = useQuery({
+    queryKey: ["payment-provider"],
+    queryFn: () => getPaymentProvider(),
+  });
   const options = buildOptions(videoPrice, packages);
   const [selected, setSelected] = useState<PaymentChoice>(videoPrice >= 1 ? "video" : "wiki");
   const selectedOption = options.find((o) => o.code === selected) ?? options[0]!;
-  const [phone, setPhone] = useState(defaultPhone.startsWith("255") ? "0" + defaultPhone.slice(3) : defaultPhone);
+  const [phone, setPhone] = useState(
+    defaultPhone.startsWith("255") ? "0" + defaultPhone.slice(3) : defaultPhone,
+  );
   const [provider, setProvider] = useState<Provider>("Mpesa");
   const [busy, setBusy] = useState(false);
   const [activePaymentId, setActivePaymentId] = useState<string | null>(
@@ -107,7 +142,9 @@ export function PaymentSheet({
   const waiting = status === "pending" || status === "processing";
   const message = status ? STATUS_TEXT[status] : undefined;
   const description =
-    selected === "video" ? "Tazama video hii tu." : `Tazama videos zote kwa ${selectedOption.detail.toLowerCase()}.`;
+    selected === "video"
+      ? "Tazama video hii tu."
+      : `Tazama videos zote kwa ${selectedOption.detail.toLowerCase()}.`;
 
   const pay = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,12 +172,20 @@ export function PaymentSheet({
         <div className="flex flex-col gap-5 p-6">
           <DialogHeader className="text-left">
             <DialogTitle className="font-display text-xl">Lipia kutazama video hii</DialogTitle>
-            <DialogDescription>Lipa kwa Push kwa namba yako ya simu, kisha thibitisha kwenye simu.</DialogDescription>
+            <DialogDescription>
+              {activeGateway === "splashpay"
+                ? "Lipa kwa SplashPay kwa namba yako ya simu, kisha thibitisha ombi kwenye simu."
+                : "Lipa kwa Push kwa namba yako ya simu, kisha thibitisha kwenye simu."}
+            </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col items-center gap-1 rounded-2xl border border-primary/20 bg-accent p-5 text-center">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Kiasi cha kulipia</p>
-            <p className="font-display text-3xl font-bold text-foreground">{formatTsh(selectedOption.price)}</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+              Kiasi cha kulipia
+            </p>
+            <p className="font-display text-3xl font-bold text-foreground">
+              {formatTsh(selectedOption.price)}
+            </p>
             <p className="text-xs text-muted-foreground">{description}</p>
           </div>
 
@@ -161,12 +206,18 @@ export function PaymentSheet({
                     onClick={() => setSelected(option.code)}
                     className={cn(
                       "flex flex-col items-center gap-1 rounded-xl border-2 p-3 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-                      active ? "border-primary bg-accent" : "border-border bg-card hover:border-primary/60",
+                      active
+                        ? "border-primary bg-accent"
+                        : "border-border bg-card hover:border-primary/60",
                     )}
                   >
                     <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{option.name}</span>
-                    <span className="text-sm font-bold text-foreground">{formatTsh(option.price)}</span>
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      {option.name}
+                    </span>
+                    <span className="text-sm font-bold text-foreground">
+                      {formatTsh(option.price)}
+                    </span>
                     <span className="text-[11px] text-muted-foreground">{option.detail}</span>
                   </button>
                 );
@@ -174,14 +225,18 @@ export function PaymentSheet({
             </div>
           </fieldset>
 
-          {revokedByAdmin && <p className="text-sm text-destructive">Ruhusa ya video hii imeondolewa na admin.</p>}
+          {revokedByAdmin && (
+            <p className="text-sm text-destructive">Ruhusa ya video hii imeondolewa na admin.</p>
+          )}
 
           {message && (
             <p
               role="status"
               className={`flex items-start gap-2 rounded-lg border p-3 text-sm ${message.tone === "error" ? "border-destructive/40 text-destructive" : "border-border text-foreground"}`}
             >
-              {waiting && <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
+              {waiting && (
+                <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              )}
               {message.text}
             </p>
           )}
@@ -200,21 +255,27 @@ export function PaymentSheet({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
-                <p className="text-[11px] text-muted-foreground">M-Pesa, Tigo Pesa, Airtel Money, Halopesa</p>
+                <p className="text-[11px] text-muted-foreground">
+                  M-Pesa, Tigo Pesa, Airtel Money, Halopesa
+                </p>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="pay-provider">Mtandao</Label>
-                <Select value={provider} onValueChange={(v) => setProvider(v as Provider)}>
-                  <SelectTrigger id="pay-provider">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PROVIDERS.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {activeGateway !== "splashpay" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="pay-provider">Mtandao</Label>
+                  <Select value={provider} onValueChange={(v) => setProvider(v as Provider)}>
+                    <SelectTrigger id="pay-provider">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PROVIDERS.map((p) => (
+                        <SelectItem key={p.value} value={p.value}>
+                          {p.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <Button
                 type="submit"
                 size="lg"

@@ -14,6 +14,16 @@ const phoneSchema = z
 
 const passwordSchema = z.string().min(8, "Password iwe na herufi 8 au zaidi").max(128);
 
+function emailFromName(fullName: string) {
+  const localPart = fullName
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.+|\.+$/g, "");
+  return `${localPart || "customer"}@gmail.com`;
+}
+
 export const getCurrentUser = createServerFn({ method: "GET" }).handler(async () => {
   const { getSessionUser } = await import("./session.server");
   return getSessionUser();
@@ -21,15 +31,19 @@ export const getCurrentUser = createServerFn({ method: "GET" }).handler(async ()
 
 export const signUp = createServerFn({ method: "POST" })
   .inputValidator(
-    z.object({ fullName: z.string().trim().min(2).max(100), phone: phoneSchema, password: passwordSchema }),
+    z.object({
+      fullName: z.string().trim().min(2).max(100),
+      phone: phoneSchema,
+      password: passwordSchema,
+    }),
   )
   .handler(async ({ data }) => {
     const { db } = await import("./db.server");
     const { hashPassword, createSession } = await import("./session.server");
     const passwordHash = await hashPassword(data.password);
     const rows = await db()`
-      insert into connectionzabongo_users (full_name, phone, password_hash)
-      values (${data.fullName}, ${data.phone}, ${passwordHash})
+      insert into connectionzabongo_users (full_name, phone, password_hash, email)
+      values (${data.fullName}, ${data.phone}, ${passwordHash}, ${emailFromName(data.fullName)})
       on conflict (phone) do nothing
       returning id`;
     if (!rows[0]) throw new Error("Namba hii tayari imesajiliwa. Ingia badala yake.");
@@ -42,7 +56,8 @@ export const signIn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db } = await import("./db.server");
     const { verifyPassword, createSession } = await import("./session.server");
-    const rows = await db()`select id, password_hash from connectionzabongo_users where phone = ${data.phone}`;
+    const rows =
+      await db()`select id, password_hash from connectionzabongo_users where phone = ${data.phone}`;
     const user = rows[0];
     const valid = user ? await verifyPassword(data.password, user.password_hash) : false;
     if (!user || !valid) throw new Error("Namba au password si sahihi");

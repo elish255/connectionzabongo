@@ -5,16 +5,28 @@ const COOKIE = "czb_session";
 const SESSION_DAYS = 30;
 const PBKDF2_ITERATIONS = 100_000;
 
-export type SessionUser = { id: string; full_name: string; phone: string; isAdmin: boolean };
+export type SessionUser = {
+  id: string;
+  full_name: string;
+  phone: string;
+  email: string;
+  isAdmin: boolean;
+};
 
 const enc = new TextEncoder();
 const toHex = (buf: ArrayBuffer | Uint8Array) =>
-  Array.from(buf instanceof Uint8Array ? buf : new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+  Array.from(buf instanceof Uint8Array ? buf : new Uint8Array(buf), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
 const fromHex = (hex: string) => new Uint8Array(hex.match(/../g)!.map((h) => parseInt(h, 16)));
 
 async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number) {
-  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256));
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, [
+    "deriveBits",
+  ]);
+  return new Uint8Array(
+    await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256),
+  );
 }
 
 export async function hashPassword(password: string) {
@@ -50,7 +62,8 @@ export async function createSession(userId: string) {
 
 export async function destroySession() {
   const token = getCookie(COOKIE);
-  if (token) await db()`delete from connectionzabongo_sessions where token_hash = ${await sha256Hex(token)}`;
+  if (token)
+    await db()`delete from connectionzabongo_sessions where token_hash = ${await sha256Hex(token)}`;
   deleteCookie(COOKIE, { httpOnly: true, secure: true, sameSite: "none", path: "/" });
 }
 
@@ -58,14 +71,20 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const token = getCookie(COOKIE);
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
   const rows = await db()`
-    select u.id, u.full_name, u.phone,
+    select u.id, u.full_name, u.phone, u.email,
            exists(select 1 from connectionzabongo_user_roles r where r.user_id = u.id and r.role = 'admin') as is_admin
     from connectionzabongo_sessions s
     join connectionzabongo_users u on u.id = s.user_id
     where s.token_hash = ${await sha256Hex(token)} and s.expires_at > now()`;
   const row = rows[0];
   if (!row) return null;
-  return { id: row.id, full_name: row.full_name, phone: row.phone, isAdmin: row.is_admin === true };
+  return {
+    id: row.id,
+    full_name: row.full_name,
+    phone: row.phone,
+    email: row.email,
+    isAdmin: row.is_admin === true,
+  };
 }
 
 export async function requireUser() {

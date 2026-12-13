@@ -6,6 +6,7 @@ create extension if not exists pgcrypto;
 create table if not exists connectionzabongo_users (
   id uuid primary key default gen_random_uuid(),
   full_name text not null default '' check (char_length(full_name) <= 100),
+  email text,
   phone text not null unique check (phone ~ '^255[67][0-9]{8}$'),
   password_hash text not null,
   created_at timestamptz not null default now()
@@ -59,7 +60,7 @@ create table if not exists connectionzabongo_video_access (
   user_id uuid not null references connectionzabongo_users(id) on delete cascade,
   video_id uuid not null references connectionzabongo_videos(id) on delete cascade,
   status text not null check (status in ('paid','unpaid')),
-  source text not null check (source in ('dalipay','admin')),
+  source text not null check (source in ('dalipay','splashpay','admin')),
   payment_id uuid references connectionzabongo_dalipay_payments(id) on delete set null,
   updated_by uuid references connectionzabongo_users(id) on delete set null,
   updated_at timestamptz not null default now(),
